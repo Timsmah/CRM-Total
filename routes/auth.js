@@ -15,10 +15,11 @@ router.post('/login', async (req, res) => {
   const { email, password } = req.body;
   if (!email || !email.trim()) return res.status(401).json({ error: 'Identifiants incorrects' });
 
-  const { data: user } = await db.from('crm_users')
+  const { data: user, error: dbErr } = await db.from('crm_users')
     .select('*')
     .eq('email', email.trim().toLowerCase()).maybeSingle();
 
+  if (dbErr) return res.status(503).json({ error: 'Base de données injoignable (projet Supabase en pause ?)' });
   if (!user) return res.status(401).json({ error: 'Identifiants incorrects' });
 
   const ok = await verifyPassword(password, user.password_hash);
@@ -67,6 +68,12 @@ router.post('/finance-unlock', (req, res) => {
   if (!correct) return res.json({ success: true });
   if (password === correct) return res.json({ success: true });
   res.status(401).json({ error: 'Incorrect password' });
+});
+
+// ── Keepalive (cron Vercel) : évite la mise en pause Supabase ─────────────────
+router.get('/keepalive', async (req, res) => {
+  const { error } = await db.from('crm_users').select('id').limit(1);
+  res.status(error ? 503 : 200).json({ ok: !error });
 });
 
 // ── Warmup Apps Script ────────────────────────────────────────────────────────
