@@ -14,6 +14,7 @@ const FIN_ICONS = {
   onboarding: FIN_ICON('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/>'),
   visa:       FIN_ICON('<rect width="18" height="20" x="3" y="2" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17h8"/>'),
   call:       FIN_ICON('<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>'),
+  import:     FIN_ICON('<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>'),
   autre:      FIN_ICON('<rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>'),
   trophy:     FIN_ICON('<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>'),
   trend:      FIN_ICON('<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>'),
@@ -41,6 +42,7 @@ const FIN_CAT_COLORS = {
   onboarding: '#0F9F8A',
   visa:       '#4F6BED',
   call:       '#D6457A',
+  import:     '#E0762B',
   autre:      '#9A9490',
 };
 
@@ -100,6 +102,7 @@ const Finance = {
     onboarding: { type: 'count',  count: 10, label: 'recherches' },
     visa:       { type: 'count',  count: 4,  label: 'visas' },
     call:       null,
+    import:     null,
     autre:      null,
   },
 
@@ -261,6 +264,7 @@ const Finance = {
       { key: 'onboarding', label: 'Onboarding', icon: FIN_ICONS.onboarding, color: FIN_CAT_COLORS.onboarding },
       { key: 'visa',       label: 'Visa',       icon: FIN_ICONS.visa,       color: FIN_CAT_COLORS.visa },
       { key: 'call',       label: 'Call',       icon: FIN_ICONS.call,       color: FIN_CAT_COLORS.call },
+      { key: 'import',     label: 'Import',     icon: FIN_ICONS.import,     color: FIN_CAT_COLORS.import },
       { key: 'autre',      label: 'Autre',      icon: FIN_ICONS.autre,      color: FIN_CAT_COLORS.autre },
     ];
     const txMonth = this.data.filter(t => t.date.startsWith(this.selectedMonth));
@@ -285,6 +289,7 @@ const Finance = {
     { key: 'onboarding', label: 'Onboarding' },
     { key: 'visa',       label: 'Visa' },
     { key: 'call',       label: 'Call' },
+    { key: 'import',     label: 'Import' },
     { key: 'autre',      label: 'Autre' },
   ],
   period: 'month',   // 12 | 6 | 'month' (mois sélectionné, par jour) | 'week' (semaine en cours, par jour)
@@ -339,9 +344,9 @@ const Finance = {
   _seriesOf(n) {
     return Array.from({ length: n }, (_, i) => {
       const ym = this._ymShift(this.selectedMonth, i - n + 1);
-      const byCat = { commission: 0, onboarding: 0, visa: 0, call: 0, autre: 0 };
+      const byCat = { commission: 0, onboarding: 0, visa: 0, call: 0, import: 0, autre: 0 };
       this._txIn(ym).forEach(t => { byCat[t.type in byCat ? t.type : 'autre'] += this.inDisplay(t); });
-      const total = byCat.commission + byCat.onboarding + byCat.visa + byCat.call + byCat.autre;
+      const total = byCat.commission + byCat.onboarding + byCat.visa + byCat.call + byCat.import + byCat.autre;
       const [y, m] = ym.split('-');
       const label = new Date(y, m - 1, 1).toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '');
       return { ym, total, byCat, label };
@@ -364,9 +369,9 @@ const Finance = {
     }
     return days.map(d => {
       const key = iso(d);
-      const byCat = { commission: 0, onboarding: 0, visa: 0, call: 0, autre: 0 };
+      const byCat = { commission: 0, onboarding: 0, visa: 0, call: 0, import: 0, autre: 0 };
       this._txIn(key).forEach(t => { byCat[t.type in byCat ? t.type : 'autre'] += this.inDisplay(t); });
-      const total = byCat.commission + byCat.onboarding + byCat.visa + byCat.call + byCat.autre;
+      const total = byCat.commission + byCat.onboarding + byCat.visa + byCat.call + byCat.import + byCat.autre;
       const dn = d.getDate();
       const label = period === 'week'
         ? d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '') + ' ' + dn
@@ -702,7 +707,7 @@ const Finance = {
           <div class="form-row">
             <label>Type *</label>
             <select name="type" required>
-              ${['commission','onboarding','visa','call','autre'].map(s =>
+              ${['commission','onboarding','visa','call','import','autre'].map(s =>
                 `<option ${t?.type === s ? 'selected' : ''}>${s}</option>`
               ).join('')}
             </select>
